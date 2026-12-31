@@ -34,43 +34,20 @@ function calculatePrice(order) {
 }
 
 function invoiceLine(order) {
-  let line = '';
-  let weightKg = order.kg;
-  if (order.service === 'wash_dry') {
-    if (weightKg < 3) weightKg = 3;
-    weightKg = Math.ceil(weightKg * 2) / 2;
-    line = 'Giặt sấy ' + String(weightKg).replace('.', ',') + ' kg x ' + vnd(15000);
-    if (order.member && weightKg > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +50%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
-  }
-  if (order.service === 'wash_iron') {
-    if (weightKg < 3) weightKg = 3;
-    weightKg = Math.ceil(weightKg * 2) / 2;
-    line = 'Giặt ủi ' + String(weightKg).replace('.', ',') + ' kg x ' + vnd(25000);
-    if (order.member && weightKg > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +50%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
-  }
-  if (order.service === 'iron') {
-    if (weightKg < 2) weightKg = 2;
-    weightKg = Math.ceil(weightKg * 2) / 2;
-    line = 'Ủi ' + String(weightKg).replace('.', ',') + ' kg x ' + vnd(12000);
-    if (order.member && weightKg > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +30%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
+  const rate = WEIGHT_SERVICES[order.service];
+  if (rate) {
+    const weightKg = normalizeKg(order.kg, rate.minKg);
+    let line = `${rate.label} ${String(weightKg).replace('.', ',')} kg x ${vnd(rate.unitPrice)}`;
+    if (order.member && weightKg > 5) line += ', thành viên -10%';
+    if (order.rush) line += `, gấp +${rate.rushPercent}%`;
+    return `${line} = ${vnd(calculatePrice(order))}`;
   }
   if (order.service === 'dry_clean') {
-    let itemCount = order.item_count;
-    if (!itemCount) itemCount = 0;
-    line = 'Giặt khô ' + itemCount + ' món x ' + vnd(60000);
-    if (order.member && itemCount > 5) line = line + ', thành viên -10%';
-    if (order.rush) line = line + ', gấp +50%';
-    line = line + ' = ' + vnd(calculatePrice(order));
-    return line;
+    const itemCount = order.item_count || 0;
+    let line = `Giặt khô ${itemCount} món x ${vnd(60000)}`;
+    if (order.member && itemCount > 5) line += ', thành viên -10%';
+    if (order.rush) line += ', gấp +50%';
+    return `${line} = ${vnd(calculatePrice(order))}`;
   }
   return 'Dịch vụ không rõ: ' + order.service;
 }
