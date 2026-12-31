@@ -3,44 +3,32 @@
 // order = { service, kg, item_count, rush, member }
 const { vnd } = require('./utils/money');
 
+const WEIGHT_SERVICES = {
+  wash_dry: { label: 'Giặt sấy', minKg: 3, unitPrice: 15000, rushPercent: 50 },
+  wash_iron: { label: 'Giặt ủi', minKg: 3, unitPrice: 25000, rushPercent: 50 },
+  iron: { label: 'Ủi', minKg: 2, unitPrice: 12000, rushPercent: 30 },
+};
+
+function normalizeKg(kg, minKg) {
+  const clamped = kg < minKg ? minKg : kg;
+  return Math.ceil(clamped * 2) / 2;
+}
+
 function calculatePrice(order) {
-  let total = 0;
-  let weightKg = order.kg;
-  if (order.service === 'wash_dry') {
-    if (weightKg < 3) weightKg = 3;
-    weightKg = Math.ceil(weightKg * 2) / 2;
-    total = weightKg * 15000;
+  const rate = WEIGHT_SERVICES[order.service];
+  if (rate) {
+    const weightKg = normalizeKg(order.kg, rate.minKg);
+    let total = weightKg * rate.unitPrice;
     if (order.member && weightKg > 5) total = total - total * 10 / 100;
-    if (order.rush) total = total + total * 50 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
-  }
-  if (order.service === 'wash_iron') {
-    if (weightKg < 3) weightKg = 3;
-    weightKg = Math.ceil(weightKg * 2) / 2;
-    total = weightKg * 25000;
-    if (order.member && weightKg > 5) total = total - total * 10 / 100;
-    if (order.rush) total = total + total * 50 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
-  }
-  if (order.service === 'iron') {
-    if (weightKg < 2) weightKg = 2;
-    weightKg = Math.ceil(weightKg * 2) / 2;
-    total = weightKg * 12000;
-    if (order.member && weightKg > 5) total = total - total * 10 / 100;
-    if (order.rush) total = total + total * 30 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
+    if (order.rush) total = total + total * rate.rushPercent / 100;
+    return Math.round(total / 1000) * 1000;
   }
   if (order.service === 'dry_clean') {
-    let itemCount = order.item_count;
-    if (!itemCount) itemCount = 0;
-    total = itemCount * 60000;
+    const itemCount = order.item_count || 0;
+    let total = itemCount * 60000;
     if (order.member && itemCount > 5) total = total - total * 10 / 100;
     if (order.rush) total = total + total * 50 / 100;
-    total = Math.round(total / 1000) * 1000;
-    return total;
+    return Math.round(total / 1000) * 1000;
   }
   return -1;
 }
